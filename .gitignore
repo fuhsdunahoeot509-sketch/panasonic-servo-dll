@@ -1,0 +1,32 @@
+# Build directories
+build/
+build-*/
+release/
+release-*/
+
+# SOEM (will be cloned by CI)
+soem/
+
+# Npcap SDK (will be downloaded by CI)
+npcap-sdk/
+npcap-sdk.zip
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Compiled files
+*.dll
+*.exe
+*.lib
+*.obj
+*.o
+*.a
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile

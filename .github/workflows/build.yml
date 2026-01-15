@@ -1,0 +1,98 @@
+name: Build DLL
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:  # 允许手动触发
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Clone SOEM
+      run: |
+        git clone https://github.com/OpenEtherCATsociety/SOEM.git soem
+        
+    - name: Install Npcap SDK
+      run: |
+        # 下载 Npcap SDK
+        Invoke-WebRequest -Uri "https://npcap.com/dist/npcap-sdk-1.13.zip" -OutFile "npcap-sdk.zip"
+        Expand-Archive -Path "npcap-sdk.zip" -DestinationPath "npcap-sdk"
+        
+    - name: Setup MSVC
+      uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: x64
+        
+    - name: Configure CMake
+      run: |
+        cmake -B build -G "Visual Studio 17 2022" -A x64 `
+          -DNPCAP_SDK_DIR="${{ github.workspace }}/npcap-sdk" `
+          -DCMAKE_BUILD_TYPE=Release
+          
+    - name: Build
+      run: cmake --build build --config Release
+      
+    - name: Prepare artifacts
+      run: |
+        mkdir -p release
+        cp build/Release/panasonic_servo.dll release/
+        cp build/Release/servo_test.exe release/ -ErrorAction SilentlyContinue
+        cp include/panasonic_servo.h release/
+        
+    - name: Upload DLL artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: panasonic_servo_dll_windows_x64
+        path: release/
+        retention-days: 90
+
+  build-windows-mingw:
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Clone SOEM
+      run: |
+        git clone https://github.com/OpenEtherCATsociety/SOEM.git soem
+        
+    - name: Install Npcap SDK
+      run: |
+        Invoke-WebRequest -Uri "https://npcap.com/dist/npcap-sdk-1.13.zip" -OutFile "npcap-sdk.zip"
+        Expand-Archive -Path "npcap-sdk.zip" -DestinationPath "npcap-sdk"
+        
+    - name: Setup MinGW
+      uses: egor-tensin/setup-mingw@v2
+      with:
+        platform: x64
+        
+    - name: Configure CMake (MinGW)
+      run: |
+        cmake -B build-mingw -G "MinGW Makefiles" `
+          -DNPCAP_SDK_DIR="${{ github.workspace }}/npcap-sdk" `
+          -DCMAKE_BUILD_TYPE=Release
+          
+    - name: Build (MinGW)
+      run: cmake --build build-mingw
+      
+    - name: Prepare artifacts
+      run: |
+        mkdir -p release-mingw
+        cp build-mingw/panasonic_servo.dll release-mingw/
+        cp build-mingw/servo_test.exe release-mingw/ -ErrorAction SilentlyContinue
+        cp include/panasonic_servo.h release-mingw/
+        
+    - name: Upload MinGW DLL artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: panasonic_servo_dll_windows_x64_mingw
+        path: release-mingw/
+        retention-days: 90
